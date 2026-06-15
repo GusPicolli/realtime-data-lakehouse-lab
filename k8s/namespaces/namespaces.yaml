@@ -1,0 +1,43 @@
+---
+# Namespaces para organizar componentes do projeto
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: datalab
+  labels:
+    name: datalab
+    environment: production
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kafka
+  labels:
+    name: kafka
+    environment: production
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: spark-operator
+  labels:
+    name: spark-operator
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    name: monitoring
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: airflow
+  labels:
+    name: airflow

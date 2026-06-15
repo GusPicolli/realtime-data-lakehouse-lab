@@ -1,0 +1,23 @@
+{
+  "type": "record",
+  "name": "ProductViewed",
+  "namespace": "com.datalab.ecommerce",
+  "version": 1,
+  "doc": "Evento de visualização de produto",
+  "fields": [
+    {"name": "event_id", "type": "string", "doc": "ID único do evento"},
+    {"name": "event_type", "type": "string", "doc": "Tipo do evento"},
+    {"name": "timestamp", "type": "long", "doc": "Timestamp em ms"},
+    {"name": "user_id", "type": "int", "doc": "ID do usuário"},
+    {"name": "session_id", "type": "string", "doc": "ID da sessão"},
+    {"name": "product_id", "type": "int", "doc": "ID do produto"},
+    {"name": "product_category", "type": "string", "doc": "Categoria do produto"},
+    {"name": "product_price", "type": "double", "doc": "Preço do produto"},
+    {"name": "device_type", "type": "string", "doc": "Tipo de dispositivo (desktop, mobile, tablet)"},
+    {"name": "browser", "type": "string", "doc": "Browser utilizado"},
+    {"name": "region", "type": "string", "doc": "Região do usuário"},
+    {"name": "session_duration_seconds", "type": "int", "doc": "Duração da sessão em s"},
+    {"name": "referrer", "type": "string", "doc": "Origem do tráfego"},
+    {"name": "time_on_page_seconds", "type": "int", "doc": "Tempo na página em s"}
+  ]
+}

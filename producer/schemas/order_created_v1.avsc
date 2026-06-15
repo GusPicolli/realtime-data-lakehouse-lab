@@ -1,0 +1,35 @@
+{
+  "type": "record",
+  "name": "OrderCreated",
+  "namespace": "com.datalab.ecommerce",
+  "version": 1,
+  "doc": "Evento de criação de pedido",
+  "fields": [
+    {"name": "event_id", "type": "string", "doc": "ID único do evento"},
+    {"name": "event_type", "type": "string", "doc": "Tipo do evento"},
+    {"name": "timestamp", "type": "long", "doc": "Timestamp em ms"},
+    {"name": "user_id", "type": "int", "doc": "ID do usuário"},
+    {"name": "order_id", "type": "string", "doc": "ID único do pedido"},
+    {
+      "name": "items",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "OrderItem",
+          "fields": [
+            {"name": "product_id", "type": "int"},
+            {"name": "quantity", "type": "int"},
+            {"name": "unit_price", "type": "double"}
+          ]
+        }
+      },
+      "doc": "Lista de itens do pedido"
+    },
+    {"name": "total", "type": "double", "doc": "Total do pedido"},
+    {"name": "currency", "type": "string", "doc": "Moeda (BRL, USD, etc)"},
+    {"name": "region", "type": "string", "doc": "Região (BR-SP, US-CA, etc)"},
+    {"name": "channel", "type": "string", "doc": "Canal (web, mobile, app, api)"},
+    {"name": "customer_email", "type": ["null", "string"], "default": null, "doc": "Email do cliente"}
+  ]
+}

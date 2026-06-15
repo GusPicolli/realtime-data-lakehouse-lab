@@ -1,0 +1,22 @@
+{
+  "type": "record",
+  "name": "UserProfileUpdated",
+  "namespace": "com.datalab.ecommerce",
+  "version": 1,
+  "doc": "Evento de atualização de perfil de usuário (changelog com log compaction)",
+  "fields": [
+    {"name": "user_id", "type": "int", "doc": "ID do usuário (chave para compaction)"},
+    {"name": "event_type", "type": "string", "doc": "Tipo do evento"},
+    {"name": "timestamp", "type": "long", "doc": "Timestamp em ms"},
+    {"name": "email", "type": "string", "doc": "Email do usuário"},
+    {"name": "full_name", "type": "string", "doc": "Nome completo"},
+    {"name": "registration_date", "type": "long", "doc": "Data de registro (ms)"},
+    {"name": "region", "type": "string", "doc": "Região do usuário"},
+    {"name": "account_status", "type": "string", "doc": "Status (active, inactive, suspended, deleted)"},
+    {"name": "total_orders", "type": "int", "doc": "Total de pedidos"},
+    {"name": "total_spent", "type": "double", "doc": "Total gasto"},
+    {"name": "preferred_payment_method", "type": "string", "doc": "Método de pagamento preferido"},
+    {"name": "marketing_opt_in", "type": "boolean", "doc": "Aderiu a marketing"},
+    {"name": "last_login_at", "type": "long", "doc": "Último login (ms)"}
+  ]
+}

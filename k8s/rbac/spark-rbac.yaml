@@ -1,0 +1,47 @@
+---
+# ServiceAccount para Spark Driver
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: spark-driver
+  namespace: datalab
+
+---
+# Role para permissões do Spark Driver
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: spark-driver-role
+  namespace: datalab
+rules:
+# Criar e deletar Executor Pods
+- apiGroups: [""]
+  resources: ["pods", "pods/log"]
+  verbs: ["create", "get", "list", "watch", "delete", "patch", "update"]
+# Acessar ConfigMaps e Secrets
+- apiGroups: [""]
+  resources: ["configmaps", "secrets"]
+  verbs: ["get", "list"]
+# Criar Services para comunicação entre driver e executors
+- apiGroups: [""]
+  resources: ["services"]
+  verbs: ["create", "get", "list", "delete"]
+
+---
+# RoleBinding vinculando Role ao ServiceAccount
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: spark-driver-binding
+  namespace: datalab
+subjects:
+- kind: ServiceAccount
+  name: spark-driver
+  namespace: datalab
+roleRef:
+  kind: Role
+  name: spark-driver-role
+  apiGroup: rbac.authorization.k8s.io

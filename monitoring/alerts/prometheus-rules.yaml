@@ -1,0 +1,193 @@
+---
+# Alertas para Kafka no DataStream Lab
+# Deploy: kubectl apply -f monitoring/alerts/kafka-alerts.yaml
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kafka-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+  - name: kafka.rules
+    interval: 1m
+    rules:
+
+    # ════════════════════════════════════════════════════════════════════════
+    # CONSUMER LAG
+    # ════════════════════════════════════════════════════════════════════════
+
+    - alert: KafkaConsumerLagHigh
+      expr: kafka_consumergroup_lag_sum > 50000
+      for: 5m
+      labels:
+        severity: warning
+        component: kafka
+      annotations:
+        summary: "Consumer lag alto em {{ $labels.consumergroup }}"
+        description: |
+          Consumer group '{{ $labels.consumergroup }}' tem lag de {{ $value }} mensagens.
+          Verifique se o consumer está processando corretamente.
+        runbook_url: "https://your-wiki/kafka-consumer-lag"
+
+    - alert: KafkaConsumerLagCritical
+      expr: kafka_consumergroup_lag_sum > 200000
+      for: 10m
+      labels:
+        severity: critical
+        component: kafka
+      annotations:
+        summary: "Consumer lag crítico em {{ $labels.consumergroup }}"
+        description: |
+          Consumer group '{{ $labels.consumergroup }}' tem lag de {{ $value }} mensagens.
+          Pipeline pode estar quebrado. Investigue URGENTE.
+
+    # ════════════════════════════════════════════════════════════════════════
+    # BROKER HEALTH
+    # ════════════════════════════════════════════════════════════════════════
+
+    - alert: KafkaBrokerDown
+      expr: up{job="kafka-jmx"} == 0
+      for: 1m
+      labels:
+        severity: critical
+        component: kafka
+      annotations:
+        summary: "Broker Kafka fora do ar: {{ $labels.instance }}"
+        description: |
+          Broker Kafka em {{ $labels.instance }} não está respondendo.
+          Verifique status e reinicie se necessário.
+
+    - alert: KafkaUnderReplicatedPartitions
+      expr: kafka_server_replicamanager_underreplicatedpartitions > 0
+      for: 5m
+      labels:
+        severity: warning
+        component: kafka
+      annotations:
+        summary: "Partições underreplicadas em {{ $labels.broker_id }}"
+        description: |
+          Broker {{ $labels.broker_id }} tem {{ $value }} partição(ões) sem replicação completa.
+          Uma ou mais réplicas pode estar down.
+
+    # ════════════════════════════════════════════════════════════════════════
+    # THROUGHPUT & PERFORMANCE
+    # ════════════════════════════════════════════════════════════════════════
+
+    - alert: KafkaLowThroughput
+      expr: rate(kafka_server_brokertopicmetrics_bytesin_total[5m]) < 1000000
+      for: 10m
+      labels:
+        severity: warning
+        component: kafka
+      annotations:
+        summary: "Throughput baixo em {{ $labels.broker_id }}"
+        description: |
+          Throughput do broker {{ $labels.broker_id }} é {{ $value | humanize }}B/s.
+          Possível falha de produção ou consumo.
+
+    - alert: KafkaHighProducerErrors
+      expr: rate(kafka_producer_producer_metrics_record_error_rate[5m]) > 0.01
+      for: 5m
+      labels:
+        severity: warning
+        component: kafka
+      annotations:
+        summary: "Taxa alta de erros do producer"
+        description: |
+          Taxa de erro do producer: {{ $value | humanizePercentage }}.
+          Verifique configuração de produção e conectividade.
+
+    # ════════════════════════════════════════════════════════════════════════
+    # RESOURCE UTILIZATION
+    # ════════════════════════════════════════════════════════════════════════
+
+    - alert: KafkaHighCPUUsage
+      expr: (100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) by (instance) * 100)) > 80
+      for: 10m
+      labels:
+        severity: warning
+        component: kafka
+      annotations:
+        summary: "CPU alto no broker {{ $labels.instance }}"
+        description: |
+          CPU usage: {{ $value | humanize }}%.
+          Considere escalar ou otimizar configuração de threads.
+
+    - alert: KafkaHighMemoryUsage
+      expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.8
+      for: 10m
+      labels:
+        severity: warning
+        component: kafka
+      annotations:
+        summary: "Memória alta no broker {{ $labels.instance }}"
+        description: |
+          Memory usage: {{ $value | humanizePercentage }}.
+          Risco de OOM. Aumente heap se possível.
+
+    - alert: KafkaDiskPressure
+      expr: (node_filesystem_avail_bytes{mountpoint="/var/lib/kafka"} / node_filesystem_size_bytes{mountpoint="/var/lib/kafka"}) < 0.15
+      for: 5m
+      labels:
+        severity: critical
+        component: kafka
+      annotations:
+        summary: "Espaço em disco crítico no broker {{ $labels.instance }}"
+        description: |
+          Apenas {{ $value | humanizePercentage }} de espaço disponível.
+          CRÍTICO: Limpe logs antigos ou aumente storage.
+
+---
+# Alertas gerais para pipeline de dados
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: datastream-pipeline-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+  - name: pipeline.rules
+    interval: 1m
+    rules:
+
+    - alert: SparkJobFailure
+      expr: spark_application_status{status="FAILED"} == 1
+      for: 1m
+      labels:
+        severity: critical
+        component: spark
+      annotations:
+        summary: "Spark job falhou: {{ $labels.name }}"
+        description: |
+          Job {{ $labels.name }} está em estado FAILED.
+          Verifique logs em Grafana Loki.
+
+    - alert: AirflowDAGFailure
+      expr: airflow_dag_status{status="failed"} > 0
+      for: 5m
+      labels:
+        severity: critical
+        component: airflow
+      annotations:
+        summary: "Airflow DAG falhou: {{ $labels.dag_id }}"
+        description: |
+          DAG {{ $labels.dag_id }} falhou.
+          Verifique Airflow UI para detalhes.
+
+    - alert: MinIOHighUsage
+      expr: (minio_usage_bytes / minio_storage_total_bytes) > 0.9
+      for: 10m
+      labels:
+        severity: critical
+        component: minio
+      annotations:
+        summary: "MinIO storage 90% cheio"
+        description: |
+          Storage do MinIO: {{ $value | humanizePercentage }} utilizado.
+          Libere espaço ou aumente capacity.

@@ -1,0 +1,150 @@
+---
+# PersistentVolumeClaim para MinIO
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: minio-pvc
+  namespace: datalab
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 20Gi
+
+---
+# Deployment do MinIO
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minio
+  namespace: datalab
+  labels:
+    app: minio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: minio
+  template:
+    metadata:
+      labels:
+        app: minio
+    spec:
+      containers:
+      - name: minio
+        image: minio/minio:latest
+        ports:
+        - name: api
+          containerPort: 9000
+        - name: console
+          containerPort: 9001
+        env:
+        - name: MINIO_ROOT_USER
+          value: "minioadmin"
+        - name: MINIO_ROOT_PASSWORD
+          value: "minioadmin"
+        command:
+        - /bin/sh
+        - -c
+        - minio server /data --console-address ":9001"
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /minio/health/live
+            port: 9000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /minio/health/ready
+            port: 9000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: minio-pvc
+
+---
+# Service ClusterIP (interno)
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: datalab
+  labels:
+    app: minio
+spec:
+  type: ClusterIP
+  selector:
+    app: minio
+  ports:
+  - name: api
+    port: 9000
+    targetPort: 9000
+  - name: console
+    port: 9001
+    targetPort: 9001
+
+---
+# Service NodePort (acesso externo, apenas para desenvolvimento)
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio-external
+  namespace: datalab
+  labels:
+    app: minio
+spec:
+  type: NodePort
+  selector:
+    app: minio
+  ports:
+  - name: console
+    port: 9001
+    targetPort: 9001
+    nodePort: 30901
+
+---
+# Job para inicializar os buckets
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: minio-setup
+  namespace: datalab
+spec:
+  template:
+    spec:
+      serviceAccountName: default
+      containers:
+      - name: mc
+        image: minio/mc:latest
+        command:
+        - /bin/sh
+        - -c
+        - |
+          mc alias set local http://minio:9000 minioadmin minioadmin
+          mc mb --ignore-existing local/bronze
+          mc mb --ignore-existing local/silver
+          mc mb --ignore-existing local/gold
+          mc mb --ignore-existing local/checkpoints
+          mc mb --ignore-existing local/raw-files
+          echo "✓ Buckets criados"
+      restartPolicy: Never
+  backoffLimit: 3

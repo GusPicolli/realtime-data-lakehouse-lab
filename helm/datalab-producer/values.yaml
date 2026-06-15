@@ -1,0 +1,109 @@
+# Helm chart para DataStream Lab Producer
+# Deploy com: helm install producer ./helm/datalab-producer -n datalab
+
+namespace: datalab
+replicaCount: 2
+
+image:
+  repository: datalab/producer
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: false
+
+# Configuração do Kafka
+kafka:
+  bootstrapServers: "kafka-cluster-kafka-bootstrap.kafka.svc.cluster.local:9092"
+  schemaRegistryUrl: "http://schema-registry.kafka.svc.cluster.local:8081"
+
+# Configuração do MinIO
+minio:
+  endpoint: "http://minio.datalab.svc.cluster.local:9000"
+  accessKey: "minioadmin"
+  secretKey: "minioadmin"
+
+# Geração de eventos
+generator:
+  eventsPerSecond: 5
+  logLevel: "INFO"
+
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: producer.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: "250m"
+    memory: "256Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Health checks
+livenessProbe:
+  enabled: true
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  enabled: true
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 2
+
+# Restart policy
+restartPolicy: Always
+
+# Tolerations for node affinity
+nodeAffinity: {}

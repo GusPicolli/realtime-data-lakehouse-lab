@@ -1,0 +1,83 @@
+---
+# Cluster Kafka gerenciado por Strimzi
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: Kafka
+metadata:
+  name: kafka-cluster
+  namespace: kafka
+spec:
+  kafka:
+    version: 3.7.0
+    replicas: 3
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+      - name: tls
+        port: 9093
+        type: internal
+        tls: true
+    config:
+      # Fator de replicação e min ISR
+      offsets.topic.replication.factor: 3
+      offsets.topic.num.partitions: 1
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      default.replication.factor: 3
+      min.insync.replicas: 2
+
+      # Retenção de logs
+      log.retention.hours: 168
+      log.segment.bytes: 1073741824
+
+      # Performance
+      num.network.threads: 8
+      num.io.threads: 8
+      socket.send.buffer.bytes: 102400
+      socket.receive.buffer.bytes: 102400
+      socket.request.max.bytes: 104857600
+
+    storage:
+      type: jbod
+      volumes:
+        - id: 0
+          type: persistent-claim
+          size: 10Gi
+          deleteClaim: false
+    
+    resources:
+      requests:
+        memory: "1Gi"
+        cpu: "500m"
+      limits:
+        memory: "2Gi"
+        cpu: "1"
+    
+    jvmOptions:
+      -Xms: 1G
+      -Xmx: 1G
+
+  zookeeper:
+    replicas: 3
+    storage:
+      type: persistent-claim
+      size: 5Gi
+      deleteClaim: false
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "250m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+
+  # Entity Operator gerencia tópicos e usuários via CRDs
+  entityOperator:
+    topicOperator: {}
+    userOperator: {}
+
+---
+# Schema Registry (não é nativo do Strimzi, usar Helm chart separado)
+# Este é um placeholder para Fase 3

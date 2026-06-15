@@ -1,0 +1,22 @@
+{
+  "type": "record",
+  "name": "PaymentProcessed",
+  "namespace": "com.datalab.ecommerce",
+  "version": 1,
+  "doc": "Evento de processamento de pagamento",
+  "fields": [
+    {"name": "event_id", "type": "string", "doc": "ID único do evento"},
+    {"name": "event_type", "type": "string", "doc": "Tipo do evento"},
+    {"name": "timestamp", "type": "long", "doc": "Timestamp em ms"},
+    {"name": "user_id", "type": "int", "doc": "ID do usuário"},
+    {"name": "order_id", "type": "string", "doc": "ID do pedido"},
+    {"name": "payment_id", "type": "string", "doc": "ID único do pagamento"},
+    {"name": "amount", "type": "double", "doc": "Valor do pagamento"},
+    {"name": "currency", "type": "string", "doc": "Moeda"},
+    {"name": "payment_method", "type": "string", "doc": "Método (credit_card, pix, boleto, etc)"},
+    {"name": "status", "type": "string", "doc": "Status (approved, pending, declined, cancelled)"},
+    {"name": "merchant_id", "type": "int", "doc": "ID do merchant"},
+    {"name": "processed_at", "type": "long", "doc": "Quando foi processado (ms)"},
+    {"name": "response_code", "type": "string", "doc": "Código de resposta do gateway"}
+  ]
+}

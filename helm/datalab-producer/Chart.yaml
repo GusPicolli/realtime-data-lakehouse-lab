@@ -1,0 +1,13 @@
+apiVersion: v2
+name: datalab-producer
+description: Data Generator para Kafka
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - kafka
+  - data-generator
+  - datastream
+maintainers:
+  - name: DataStream Lab
+    email: admin@datastream-lab.local
